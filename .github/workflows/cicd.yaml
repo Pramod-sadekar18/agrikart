@@ -84,6 +84,10 @@ jobs:
           docker push "$IMAGE_NAME:$IMAGE_TAG"
           docker push "$IMAGE_NAME:backend"
 
+      - name: Debug GitHub OIDC Claims
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: github/actions-oidc-debugger@v1
+
       # STEP 4: AWS DEPLOYMENT
       - name: 4. Configure AWS OIDC
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
