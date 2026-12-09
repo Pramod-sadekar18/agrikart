@@ -18,7 +18,10 @@ jobs:
     name: AgriKart CI/CD Pipeline
     runs-on: ubuntu-latest
 
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    # Required for GitHub OIDC authentication
+    permissions:
+      contents: read
+      id-token: write
 
     env:
       IMAGE_NAME: pramodsadekar1718/agrikart
@@ -54,7 +57,7 @@ jobs:
           pip-audit -r backend/requirements.txt
 
       # STEP 3: DOCKER BUILD AND PUSH
-      - name: 3. Docker Build and Push
+      - name: 3. Generate Docker Image Tag
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           echo "IMAGE_TAG=backend-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
@@ -149,10 +152,8 @@ jobs:
       - name: 5. Verify Deployment Health
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          echo "Checking AgriKart backend health..."
-
           aws ssm send-command \
             --document-name AWS-RunShellScript \
             --instance-ids "$EC2_INSTANCE_ID" \
-            --parameters '{"commands":["curl -fsS http://127.0.0.1:5000/api/health"]}' \
+            --parameters '{"commands":["set -e","curl -fsS http://127.0.0.1:5000/api/health"]}' \
             --comment "AgriKart final health verification"
